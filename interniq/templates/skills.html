@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="skills-container">
+    <h2>My Skills</h2>
+    <p>Manage your extracted and manual skills beneath.</p>
+    
+    <div class="skills-grid">
+        {% for skill in skills %}
+        <div class="skill-pill">
+            <span>{{ skill.skill }} ({{ skill.level|capitalize }})</span>
+            <form action="{{ url_for('cv.remove_skill', skill_id=skill.id) }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn-sm" title="Remove">&times;</button>
+            </form>
+        </div>
+        {% else %}
+            <p style="color: #aaa; font-style: italic;">No skills found. Upload a CV to extract some!</p>
+        {% endfor %}
+    </div>
+
+    <hr style="border-color: #333; margin: 30px 0;">
+
+    <h3>Add Missing Skill</h3>
+    <form method="POST" action="{{ url_for('cv.manage_skills') }}" class="add-skill-form">
+        <input type="text" name="skill_name" placeholder="E.g. Docker" required style="padding: 10px; border-radius: 4px;">
+        <select name="level" style="padding: 10px; border-radius: 4px;">
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+        </select>
+        <button type="submit" class="btn primary-btn" style="width: auto;">Add Skill</button>
+    </form>
+</div>
+
+<style>
+.skills-container { max-width: 800px; margin: 20px auto; }
+.skills-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.skill-pill {
+    background-color: rgba(108, 99, 255, 0.2);
+    border: 1px solid #6C63FF;
+    color: #fff;
+    padding: 8px 15px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+.skill-pill .btn-sm {
+    background: transparent;
+    border: none;
+    color: #ff4d4d;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    line-height: 1;
+}
+.skill-pill .btn-sm:hover {
+    color: #ff1a1a;
+}
+.add-skill-form { display: flex; gap: 10px; margin-top: 15px; }
+.add-skill-form input, .add-skill-form select {
+    background: #333;
+    color: #fff;
+    border: 1px solid #555;
+    flex: 1;
+}
+</style>
+{% endblock %}

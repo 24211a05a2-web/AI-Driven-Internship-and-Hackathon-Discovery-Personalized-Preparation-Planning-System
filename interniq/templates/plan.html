@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="plan-container">
+    <div class="plan-header">
+        <div>
+            <h2>Learning Plan for: <span>{{ internship.title }} at {{ internship.company }}</span></h2>
+            <p style="color: #aaa;">Generated to cover your skill gaps securely before the deadline.</p>
+        </div>
+        <div class="countdown-widget">
+            <span class="days">{{ days_left }}</span>
+            <span class="label">Days Until Deadline</span>
+        </div>
+    </div>
+    
+    <div class="feedback-section" style="background:#1e1e1e; padding:25px; border-radius:12px; border:1px solid rgba(108, 99, 255, 0.4); margin-bottom:40px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:#6C63FF; display:flex; align-items:center; gap:10px;">🤖 AI Coach Insights</h3>
+            <form action="{{ url_for('feedback.generate', plan_id=plan.id) }}" method="POST" onsubmit="this.querySelector('button').innerHTML='Analyzing...'; this.querySelector('button').style.opacity='0.7';">
+                <button type="submit" class="btn primary-btn btn-sm" style="border-radius:20px; padding:8px 16px;">Request Fresh Feedback</button>
+            </form>
+        </div>
+        {% if latest_feedback %}
+        <div style="margin-top:20px; background:#2c2c3e; padding:20px; border-radius:8px; border-left:4px solid #6C63FF;">
+            <p style="margin:0; font-size:16px; line-height:1.6; color:#e0e0e0; font-style:italic;">"{{ latest_feedback.feedback_text }}"</p>
+            <div style="font-size:11px; color:#aaa; margin-top:10px; text-transform:uppercase; letter-spacing:1px;">Generated on: {{ latest_feedback.created_at.strftime('%b %d, %Y at %I:%M %p') }}</div>
+        </div>
+        {% else %}
+        <p style="margin-top:20px; font-size:15px; color:#aaa; font-style:italic;">No feedback generated yet. Log some hours in your timeline below and request a coaching insight!</p>
+        {% endif %}
+    </div>
+
+    <div class="timeline">
+        {% for week in weeks %}
+        <div class="timeline-week {% if week.status == 'Completed' %}completed{% elif week.status == 'In Progress' %}in-progress{% endif %}">
+            <div class="week-marker">Week {{ week.week_number }}</div>
+            <div class="week-card">
+                <div class="week-card-header" style="flex-direction:column; align-items:flex-start;">
+                    <div style="display:flex; justify-content:space-between; width:100%; margin-bottom:15px;">
+                        <h3>Focus: {{ week.focus_skill }}</h3>
+                    </div>
+                    <form action="{{ url_for('progress.log_progress', week_id=week.id) }}" method="POST" style="width:100%; box-sizing:border-box; background:#2c2c3e; padding:15px; border-radius:8px;">
+                        <div style="display:flex; gap:10px; margin-bottom:10px;">
+                            <select name="status" style="padding:8px; border-radius:4px; background:#1e1e1e; color:#fff; border:1px solid #555;">
+                                <option value="Not Started" {% if week.status == 'Not Started' %}selected{% endif %}>Not Started</option>
+                                <option value="In Progress" {% if week.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Completed" {% if week.status == 'Completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                            <input type="number" step="0.5" name="hours" placeholder="Hours Logs e.g. 2.5" style="padding:8px; width:180px; background:#1e1e1e; color:#fff; border:1px solid #555; border-radius:4px;">
+                        </div>
+                        <textarea name="notes" placeholder="What did you learn? Notes..." style="width:100%; box-sizing:border-box; padding:8px; background:#1e1e1e; color:#fff; border:1px solid #555; border-radius:4px; margin-bottom:10px;"></textarea>
+                        <button type="submit" class="btn primary-btn btn-sm" style="width:auto; padding: 8px 15px;">Save Progress</button>
+                    </form>
+                </div>
+                
+                <p><strong>Daily Goal:</strong> {{ week.daily_hours_needed }} hrs/day</p>
+                <p><strong>Topics:</strong></p>
+                <ul class="topics-list">
+                    {% for topic in week.topics_list %}
+                        <li>{{ topic }}</li>
+                    {% endfor %}
+                </ul>
+                
+                <p><strong>Resources:</strong></p>
+                <ul class="resources-list">
+                    {% for resource in week.resources_list %}
+                        <li>
+                            {% if resource.startswith('http') %}
+                                <a href="{{ resource }}" target="_blank">{{ resource }}</a>
+                            {% else %}
+                                {{ resource }}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                
+                <div class="milestone-box">
+                    <strong>Milestone:</strong> {{ week.milestone }}
+                </div>
+                
+                <div style="margin-top:15px;">
+                    <a href="{{ url_for('exam.generate', week_id=week.id) }}" class="btn primary-btn btn-sm" style="background:#FF9800; color:#fff; padding:8px 16px; border-radius:8px; font-weight:bold; font-size:13px; text-decoration:none; display:inline-block; border:1px solid #e68a00;">📝 Take Automated Skill Quiz</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.plan-container { max-width: 900px; margin: 20px auto; }
+.plan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; background: #1e1e1e; padding: 20px; border-radius: 8px; border: 1px solid #333; }
+.plan-header h2 span { color: #6C63FF; }
+.countdown-widget { text-align: center; border: 2px solid #6C63FF; padding: 15px 30px; border-radius: 8px; background: rgba(108, 99, 255, 0.1); }
+.countdown-widget .days { display: block; font-size: 32px; font-weight: bold; color: #fff; line-height: 1; }
+.countdown-widget .label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+
+.timeline { position: relative; padding-left: 30px; border-left: 2px solid #333; margin-left: 50px; }
+.timeline-week { position: relative; margin-bottom: 30px; }
+.timeline-week::before {
+    content: ''; position: absolute; left: -39px; top: 15px; width: 14px; height: 14px;
+    border-radius: 50%; background: #333; border: 2px solid #121212;
+}
+.timeline-week.in-progress::before { background: #FF9800; box-shadow: 0 0 10px rgba(255,152,0,0.5); }
+.timeline-week.completed::before { background: #4CAF50; box-shadow: 0 0 10px rgba(76,175,80,0.5); }
+
+.week-marker { position: absolute; left: -110px; top: 12px; font-weight: bold; color: #aaa; width: 60px; text-align: right; }
+.week-card { background: #1e1e1e; padding: 20px; border-radius: 8px; border: 1px solid #333; transition: transform 0.2s; }
+.week-card:hover { transform: translateX(5px); border-color: #555; }
+.timeline-week.completed .week-card { opacity: 0.7; }
+.week-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+.week-card-header h3 { margin: 0; color: #fff; }
+.status-form select { padding: 5px 10px; border-radius: 4px; background: #333; color: #fff; border: 1px solid #555; font-weight: bold; }
+ul.topics-list, ul.resources-list { margin-top: 5px; margin-bottom: 15px; padding-left: 20px; color: #ddd; }
+ul.resources-list a { color: #5bc0de; text-decoration: none; }
+ul.resources-list a:hover { text-decoration: underline; }
+.milestone-box { background: rgba(108, 99, 255, 0.1); padding: 15px; border-left: 4px solid #6C63FF; border-radius: 0 8px 8px 0; color: #fff; }
+</style>
+{% endblock %}

@@ -1,0 +1,123 @@
+<div id="chat-widget" class="chat-widget closed">
+    <div class="chat-header" onclick="toggleChat()">
+        <span>🤖 InternIQ Assistant</span>
+        <button class="chat-close">&minus;</button>
+    </div>
+    <div class="chat-body" id="chat-widget-body">
+        <div class="chat-msg assistant">Hi there! I'm your career assistant. How can I help you prepare today?</div>
+    </div>
+    <div class="chat-typing" id="chat-widget-typing" style="display:none;">AI is analyzing...</div>
+    <div class="chat-suggestions">
+        <button onclick="sendSuggestion('What should I learn next?')">Next step?</button>
+        <button onclick="sendSuggestion('Improve my resume')">Resume Check</button>
+        <button onclick="sendSuggestion('Mock interview question')">Mock Interview</button>
+    </div>
+    <div class="chat-footer">
+        <input type="text" id="chat-input" placeholder="Type a message..." onkeypress="handleChatKey(event)">
+        <button onclick="sendChatMessage()">Send</button>
+    </div>
+</div>
+
+<button id="chat-fab" class="chat-fab" onclick="toggleChat()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+</button>
+
+<script>
+    const chatWidget = document.getElementById('chat-widget');
+    const chatFab = document.getElementById('chat-fab');
+    const cwBody = document.getElementById('chat-widget-body');
+    const cwInput = document.getElementById('chat-input');
+    const cwTyping = document.getElementById('chat-widget-typing');
+    
+    let chatLoaded = false;
+
+    function toggleChat() {
+        if (chatWidget.classList.contains('closed')) {
+            chatWidget.classList.remove('closed');
+            chatFab.style.display = 'none';
+            if (!chatLoaded) { loadChatHistory(); chatLoaded = true; }
+        } else {
+            chatWidget.classList.add('closed');
+            chatFab.style.display = 'flex';
+        }
+    }
+
+    async function loadChatHistory() {
+        try {
+            const res = await fetch('/chatbot/history');
+            const data = await res.json();
+            if(data.length > 0) {
+                cwBody.innerHTML = '';
+                data.forEach(msg => appendMessage(msg.role, msg.content));
+            }
+        } catch(e) {}
+    }
+
+    function appendMessage(role, text) {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${role}`;
+        div.textContent = text;
+        cwBody.appendChild(div);
+        cwBody.scrollTop = cwBody.scrollHeight;
+    }
+
+    function handleChatKey(e) {
+        if (e.key === 'Enter') sendChatMessage();
+    }
+    
+    function sendSuggestion(text) {
+        cwInput.value = text;
+        sendChatMessage();
+    }
+
+    async function sendChatMessage() {
+        const msg = cwInput.value.trim();
+        if (!msg) return;
+        
+        cwInput.value = '';
+        appendMessage('user', msg);
+        
+        cwTyping.style.display = 'block';
+        cwBody.scrollTop = cwBody.scrollHeight;
+        
+        try {
+            const res = await fetch('/chatbot/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+            cwTyping.style.display = 'none';
+            if (data.reply) {
+                appendMessage('assistant', data.reply);
+            } else {
+                appendMessage('assistant', 'Error fetching reply.');
+            }
+        } catch(e) {
+            cwTyping.style.display = 'none';
+            appendMessage('assistant', 'Connection error.');
+        }
+    }
+</script>
+
+<style>
+.chat-fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #6C63FF; color: #fff; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4); z-index: 9999; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+.chat-fab:hover { transform: scale(1.05); }
+.chat-widget { position: fixed; bottom: 30px; right: 30px; width: 360px; height: 550px; background: #1e1e1e; border: 1px solid #333; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.6); z-index: 9999; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-origin: bottom right; }
+.chat-widget.closed { transform: scale(0); pointer-events: none; opacity: 0; }
+.chat-header { background: #6C63FF; padding: 15px 20px; color: #fff; font-weight: bold; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.chat-close { background: none; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0; line-height: 1; }
+.chat-body { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #121212; }
+.chat-msg { padding: 12px 16px; border-radius: 18px; max-width: 80%; font-size: 14px; line-height: 1.5; word-wrap: break-word; }
+.chat-msg.user { background: #6C63FF; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.chat-msg.assistant { background: #2c2c3e; color: #e0e0e0; align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid #444; }
+.chat-typing { font-size: 12px; color: #888; padding: 5px 20px; font-style: italic; background: #121212; }
+.chat-suggestions { display: flex; gap: 8px; padding: 12px; overflow-x: auto; background: #1a1a1a; scrollbar-width: none; }
+.chat-suggestions::-webkit-scrollbar { display: none; }
+.chat-suggestions button { white-space: nowrap; background: #2c2c3e; color: #ccc; border: 1px solid #444; border-radius: 15px; padding: 8px 12px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+.chat-suggestions button:hover { background: #6C63FF; color: #fff; border-color: #6C63FF; }
+.chat-footer { padding: 15px; display: flex; gap: 10px; background: #1c1c1c; border-top: 1px solid #333; }
+.chat-footer input { flex: 1; padding: 12px 15px; border-radius: 20px; border: 1px solid #444; background: #2c2c3e; color: #fff; outline: none; }
+.chat-footer input:focus { border-color: #6C63FF; }
+.chat-footer button { padding: 10px 18px; background: #6C63FF; border: none; color: #fff; border-radius: 20px; font-weight: bold; cursor: pointer; }
+</style>

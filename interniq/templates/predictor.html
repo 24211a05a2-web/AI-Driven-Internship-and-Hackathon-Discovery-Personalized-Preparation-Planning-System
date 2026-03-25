@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="predictor-container">
+    <div class="header-section text-center">
+        <h2>Readiness Predictor 🔮</h2>
+        <p style="color:#aaa;">Our AI synthesizes your extracted skills, logged hours, and plan completion to compute your probability of success.</p>
+    </div>
+
+    <div class="predict-layout">
+        <div class="predict-form-card" style="position:relative; overflow:hidden;">
+            <div style="position:absolute; top:-20px; right:-20px; font-size:100px; opacity:0.05;">🧠</div>
+            <div class="form-group">
+                <label style="color:#6C63FF; font-weight:bold; letter-spacing:1px; text-transform:uppercase; font-size:12px;">Select Target Opportunity</label>
+                <select id="targetSelect" class="styled-select">
+                    <option value="" disabled selected>-- Choose an Internship or Hackathon --</option>
+                    <optgroup label="Internships">
+                        {% for i in internships %}
+                        <option value="internship-{{ i.id }}">{{ i.title }} at {{ i.company }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Hackathons">
+                        {% for h in hackathons %}
+                        <option value="hackathon-{{ h.id }}">{{ h.title }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <button class="btn primary-btn btn-block" id="predictBtn" onclick="runPrediction()">Predict My Readiness</button>
+            <div id="predictLoader" style="display:none; text-align:center; margin-top:20px; color:#6C63FF; font-style:italic;">
+                Calculating dimensional outcome probability...
+            </div>
+        </div>
+
+        <div class="predict-result-card" id="resultCard" style="display:none;">
+            <div class="circular-progress" id="progressCircle">
+                <span class="progress-value" id="scoreValue">0%</span>
+            </div>
+            <h3 id="verdictText" class="verdict"></h3>
+            <p id="adviceText" class="advice"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+async function runPrediction() {
+    const btn = document.getElementById('predictBtn');
+    const loader = document.getElementById('predictLoader');
+    const resultCard = document.getElementById('resultCard');
+    const val = document.getElementById('targetSelect').value;
+    
+    if(!val) return;
+    const parts = val.split('-');
+    const type = parts[0];
+    const id = parseInt(parts[1]);
+
+    btn.disabled = true;
+    loader.style.display = 'block';
+    resultCard.style.display = 'none';
+    
+    // reset circle
+    const circle = document.getElementById('progressCircle');
+    circle.style.background = `conic-gradient(#333 360deg, #333 0deg)`;
+
+    try {
+        const res = await fetch('/predictor/api/predict', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({type, id})
+        });
+        const data = await res.json();
+        
+        if(data.readiness_score !== undefined) {
+            document.getElementById('verdictText').innerText = data.verdict;
+            document.getElementById('adviceText').innerText = data.top_advice;
+            resultCard.style.display = 'flex';
+            animateCircle(data.readiness_score);
+        } else {
+            alert("Error predicting outcome. Make sure your API key is valid.");
+        }
+    } catch(e) {
+        alert("Connection error.");
+    } finally {
+        btn.disabled = false;
+        loader.style.display = 'none';
+    }
+}
+
+function animateCircle(score) {
+    const circle = document.getElementById('progressCircle');
+    const value = document.getElementById('scoreValue');
+    let current = 0;
+    
+    let color = "#ff4d4d"; // Red
+    if(score >= 50) color = "#FFA500"; // Orange
+    if(score >= 80) color = "#4caf50"; // Green
+    
+    // add drop shadow match color
+    circle.style.boxShadow = `0 0 20px ${color}40, inset 0 0 20px rgba(0,0,0,0.5)`;
+    document.getElementById('verdictText').style.color = color;
+    
+    const interval = setInterval(() => {
+        if(current >= score) {
+            clearInterval(interval);
+            return;
+        }
+        current++;
+        value.textContent = current + "%";
+        circle.style.background = `conic-gradient(${color} ${current * 3.6}deg, #333 0deg)`;
+    }, 15);
+}
+</script>
+
+<style>
+.predictor-container { max-width: 900px; margin: 0 auto; padding: 20px; }
+.predict-layout { display: flex; gap: 30px; margin-top: 40px; flex-wrap: wrap; }
+.predict-form-card { flex: 1; min-width: 300px; background: #1e1e1e; padding: 40px; border-radius: 12px; border: 1px solid #333; height: fit-content; }
+.styled-select { width: 100%; padding: 15px; background: #121212; color: #fff; border: 1px solid #444; border-radius: 6px; font-size: 16px; margin-top: 10px; outline:none; }
+.styled-select:focus { border-color: #6C63FF; }
+.styled-select optgroup { font-weight: bold; color: #6C63FF; }
+.styled-select option { color: #fff; }
+
+.predict-result-card { flex: 1; min-width: 300px; background: #1e1e1e; padding: 40px; border-radius: 12px; border: 1px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+/* Circular Progress Dashboard */
+.circular-progress { position: relative; height: 180px; width: 180px; border-radius: 50%; background: conic-gradient(#333 360deg, #333 0deg); display: flex; align-items: center; justify-content: center; margin-bottom: 25px; transition: box-shadow 0.5s ease; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); }
+.circular-progress::before { content: ""; position: absolute; height: 150px; width: 150px; border-radius: 50%; background-color: #1e1e1e; }
+.progress-value { position: relative; font-size: 44px; font-weight: bold; color: #fff; }
+
+.verdict { margin: 0 0 10px 0; font-size: 26px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.advice { color: #ccc; font-style: italic; line-height: 1.6; font-size: 15px; }
+</style>
+{% endblock %}

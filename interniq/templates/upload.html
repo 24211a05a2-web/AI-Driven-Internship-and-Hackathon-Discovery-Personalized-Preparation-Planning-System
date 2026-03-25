@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="upload-container">
+    <h2>Upload your CV</h2>
+    <p>We accept PDF or DOCX formats.</p>
+    <form id="upload-form" method="POST" action="{{ url_for('cv.upload') }}" enctype="multipart/form-data">
+        <div id="drop-zone" class="drop-zone">
+            <p>Drag and drop your CV here, or click to browse</p>
+            <input type="file" id="cv_file" name="cv_file" accept=".pdf,.docx" required hidden>
+            <span id="file-name" style="margin-top:10px;display:block;color:#6C63FF;font-weight:bold;"></span>
+        </div>
+        <button type="submit" class="btn primary-btn" style="margin-top: 20px;">Parse & Extract Skills</button>
+    </form>
+    
+    <div id="loader" style="display:none; text-align:center; margin-top: 20px;">
+        <div class="spinner"></div>
+        <p style="margin-top:15px; color:#aaa;">Extracting skills using Claude AI...</p>
+    </div>
+</div>
+
+<script>
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('cv_file');
+    const fileNameDisplay = document.getElementById('file-name');
+    const form = document.getElementById('upload-form');
+    const loader = document.getElementById('loader');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#6C63FF';
+        dropZone.style.backgroundColor = '#2c2c3e';
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.style.borderColor = '#555';
+        dropZone.style.backgroundColor = 'transparent';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.style.borderColor = '#555';
+        dropZone.style.backgroundColor = 'transparent';
+        
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            fileNameDisplay.textContent = fileInput.files[0].name;
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+            fileNameDisplay.textContent = fileInput.files[0].name;
+        }
+    });
+
+    form.addEventListener('submit', () => {
+        // Show loader, hide button to prevent double-click
+        form.getElementsByTagName('button')[0].style.display = 'none';
+        loader.style.display = 'block';
+    });
+</script>
+
+<style>
+.upload-container { max-width: 600px; margin: 40px auto; text-align: center; }
+.drop-zone {
+    border: 2px dashed #555;
+    border-radius: 10px;
+    padding: 50px;
+    cursor: pointer;
+    transition: all 0.3s;
+    background-color: #222;
+}
+.drop-zone:hover { border-color: #6C63FF; }
+.spinner {
+    border: 4px solid rgba(255,255,255,0.1);
+    border-top: 4px solid #6C63FF;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto;
+}
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+{% endblock %}

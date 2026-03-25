@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="opportunities-container">
+    <div class="header">
+        <h2>Hackathons</h2>
+    </div>
+
+    <div class="cards-grid">
+        {% for info in results %}
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h3>{{ info.hackathon.name }}</h3>
+                    <p class="company">{{ info.hackathon.platform }}</p>
+                </div>
+                {% if info.badge == "Beginner Friendly" %}
+                    <span class="badge beginner">{{ info.badge }}</span>
+                {% else %}
+                    <span class="badge advanced">{{ info.badge }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p><strong>Theme:</strong> {{ info.hackathon.theme }}</p>
+                <p><strong>Date:</strong> {{ info.hackathon.date.strftime('%b %d, %Y') }}</p>
+                <p><strong>Prize:</strong> {{ info.hackathon.prize }}</p>
+                
+                <div class="match-bar-container">
+                    <div class="match-bar" style="width: {{ info.match_score }}%;"></div>
+                </div>
+                <p class="match-text">{{ info.match_score }}% Skill Match</p>
+                
+                {% if info.missing_skills %}
+                <div class="missing-skills">
+                    <strong>Missing Skills:</strong>
+                    {% for ms in info.missing_skills %}
+                        <span class="bad-pill">{{ ms }}</span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                    <p style="color: #4CAF50; font-size:14px;"><strong>You meet all required skills!</strong></p>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="#" class="btn primary-btn btn-block text-center preparation-btn">Register Interest</a>
+            </div>
+        </div>
+        {% else %}
+            <p style="color: #aaa; margin-top:20px;">No hackathons found.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.opportunities-container { max-width: 1000px; margin: 20px auto; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.card { background: #1e1e1e; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #333; }
+.card:hover { border-color: #555; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+.card-header h3 { margin: 0 0 5px 0; font-size: 18px; }
+.company { margin: 0; color: #aaa; font-size: 14px; }
+.badge { font-size: 12px; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+.beginner { background: rgba(76, 175, 80, 0.2); color: #4CAF50; border: 1px solid #4CAF50; }
+.advanced { background: rgba(255, 152, 0, 0.2); color: #ff9800; border: 1px solid #ff9800; }
+.match-bar-container { width: 100%; background: #333; height: 8px; border-radius: 4px; margin: 10px 0 5px 0; overflow: hidden; }
+.match-bar { height: 100%; background: #6C63FF; }
+.match-text { margin: 0 0 15px 0; font-size: 14px; font-weight: bold; }
+.missing-skills { margin-bottom: 15px; font-size: 14px; }
+.bad-pill { background: rgba(255, 77, 77, 0.2); color: #ff4d4d; padding: 3px 8px; border-radius: 12px; font-size: 12px; display: inline-block; margin: 2px; }
+.btn-block { display: block; width: 100%; box-sizing: border-box; text-align: center; text-decoration: none; padding: 10px; margin-top: 15px; }
+.preparation-btn { opacity: 0.5; cursor: not-allowed; } /* Made active in Step 5 */
+</style>
+{% endblock %}

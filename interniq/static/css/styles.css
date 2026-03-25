@@ -1,0 +1,168 @@
+/* Basic placeholder styles for now; full UI polish is Step 13 */
+body.dark-theme {
+    background-color: #121212;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    display: flex;
+}
+.sidebar {
+    width: 250px;
+    background-color: #1e1e1e;
+    height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+}
+.sidebar .logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #6C63FF;
+    margin-bottom: 30px;
+}
+.sidebar a {
+    display: block;
+    color: #fff;
+    text-decoration: none;
+    margin: 15px 0;
+    padding: 10px;
+    border-radius: 5px;
+}
+.sidebar a:hover {
+    background-color: #333;
+}
+.content {
+    flex: 1;
+    padding: 40px;
+    overflow-y: auto;
+    height: 100vh;
+    box-sizing: border-box;
+}
+.auth-container {
+    max-width: 400px;
+    margin: 50px auto;
+    background-color: #1e1e1e;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+}
+.form-group {
+    margin-bottom: 20px;
+}
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+}
+.form-group input {
+    width: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+    background-color: #333;
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 4px;
+}
+.btn {
+    padding: 12px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+}
+.primary-btn {
+    background-color: #6C63FF;
+    color: white;
+    width: 100%;
+}
+.primary-btn:hover {
+    background-color: #5a52d5;
+}
+.toast-container {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+.toast {
+    min-width: 250px;
+    background: #2c2c3e;
+    color: white;
+    padding: 16px 20px;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideInRight 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards, fadeOut 0.4s ease 5s forwards;
+    opacity: 0;
+    transform: translateX(120%);
+    border-left: 4px solid #6C63FF;
+    font-weight: 500;
+}
+.toast-success { border-left-color: #4CAF50; }
+.toast-error { border-left-color: #F44336; }
+.toast-info { border-left-color: #2196F3; }
+
+@keyframes slideInRight {
+    to { opacity: 1; transform: translateX(0); }
+}
+@keyframes fadeOut {
+    to { opacity: 0; transform: translateX(120%); }
+}
+
+/* Base Animations */
+.fade-in {
+    animation: fadeIn 0.4s ease forwards;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    body.dark-theme {
+        flex-direction: column;
+        height: auto;
+        overflow: auto;
+    }
+    .sidebar {
+        width: 100%;
+        height: auto;
+        padding: 15px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        border-right: none;
+        border-bottom: 1px solid #333;
+    }
+    .sidebar .logo {
+        margin-bottom: 15px;
+        width: 100%;
+        text-align: center;
+    }
+    .sidebar a {
+        flex: 1 1 45%;
+        text-align: center;
+        margin: 5px;
+        padding: 10px;
+        font-size: 14px;
+    }
+    .content {
+        padding: 20px;
+        height: auto;
+        overflow-y: visible;
+    }
+    .toast-container {
+        bottom: 10px;
+        right: 10px;
+        left: 10px;
+    }
+    .toast {
+        min-width: 100%;
+    }
+}
+a { color: #6C63FF; }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternIQ - Career Prep</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="dark-theme">
+    <nav class="sidebar">
+        <div class="logo">InternIQ</div>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('cv.upload') }}">Upload CV</a>
+            <a href="{{ url_for('cv.manage_skills') }}">My Skills</a>
+            <a href="{{ url_for('opportunities.internships') }}">Internships</a>
+            <a href="{{ url_for('opportunities.hackathons') }}">Hackathons</a>
+            <a href="{{ url_for('predictor.index') }}">Readiness Predictor</a>
+            <a href="{{ url_for('chatbot.full_page') }}">AI Assistant</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+
+            <!-- Notification Widget -->
+            <div style="margin-top:30px; border-top:1px solid #333; padding-top:20px; padding-left:20px; position:relative;">
+                <button onclick="toggleNotifications()" style="background:none; border:none; color:#aaa; font-size:16px; cursor:pointer; padding:0; display:flex; align-items:center; gap:8px;">
+                    🛎️ Alerts <span id="notif-badge" style="display:none; background:#ff4d4d; color:white; font-size:11px; padding:2px 7px; border-radius:12px; font-weight:bold;">0</span>
+                </button>
+                <div id="notif-dropdown" style="display:none; position:absolute; left:20px; top:35px; background:#1e1e1e; border:1px solid #333; padding:15px; border-radius:8px; width:260px; z-index:10000; box-shadow: 0 10px 20px rgba(0,0,0,0.5);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h4 style="margin:0; color:#fff; font-size:14px;">Notifications</h4>
+                        <button onclick="triggerReminders()" style="background:none; border:none; color:#6C63FF; cursor:pointer; font-size:11px;">(Dev Check)</button>
+                    </div>
+                    <div id="notif-list" style="margin-top:12px; max-height:250px; overflow-y:auto; font-size:13px; color:#aaa;">
+                        No new reminders.
+                    </div>
+                </div>
+            </div>
+
+            <script>
+            async function loadNotifications() {
+                try {
+                    const res = await fetch('/reminders/api/get');
+                    const data = await res.json();
+                    const badge = document.getElementById('notif-badge');
+                    const list = document.getElementById('notif-list');
+                    
+                    if(data.length > 0) {
+                        badge.innerText = data.length;
+                        badge.style.display = 'inline-block';
+                        list.innerHTML = '';
+                        data.forEach(n => {
+                            const div = document.createElement('div');
+                            div.style.padding = '10px'; div.style.borderBottom = '1px solid #333'; div.style.color = '#fff';
+                            div.innerHTML = `
+                                <div style="margin-bottom:8px; line-height:1.4;">${n.message}</div>
+                                <button onclick="markRead(${n.id})" style="background:#444; border:none; color:white; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:11px;">Dismiss</button>
+                            `;
+                            list.appendChild(div);
+                        });
+                    } else {
+                        badge.style.display = 'none';
+                        list.innerHTML = 'No new reminders.';
+                    }
+                } catch(e) {}
+            }
+
+            async function markRead(id) {
+                await fetch('/reminders/api/read/' + id, { method: 'POST' });
+                loadNotifications();
+            }
+
+            async function triggerReminders() {
+                document.getElementById('notif-list').innerHTML = "Scanning progress...";
+                await fetch('/reminders/api/trigger', { method: 'POST' });
+                loadNotifications();
+            }
+
+            function toggleNotifications() {
+                const el = document.getElementById('notif-dropdown');
+                el.style.display = el.style.display === 'none' ? 'block' : 'none';
+            }
+
+            document.addEventListener("DOMContentLoaded", loadNotifications);
+            </script>
+            <!-- /Notification Widget -->
+        {% else %}
+            <a href="{{ url_for('auth.login') }}">Login</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+    </nav>
+    <main class="content fade-in">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="toast-container">
+                    {% for category, message in messages %}
+                        <div class="toast toast-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    {% if current_user.is_authenticated %}
+        {% include 'chat_widget.html' %}
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="exam-container">
+    <div style="text-align:center; margin-bottom:30px;">
+        <h2 style="margin:0;">Skill Evaluation: <span style="color:#6C63FF;">{{ week.focus_skill }}</span></h2>
+        <p style="color:#aaa; font-size:14px;">Select the best answer. AI will analyze your weaknesses securely upon submission.</p>
+    </div>
+    
+    <div id="quiz-ui">
+        {% for q in quiz %}
+        <div class="question-card" id="q-{{ loop.index0 }}" {% if not loop.first %}style="display:none;"{% endif %}>
+            <div style="display:flex; justify-content:space-between; color:#aaa; font-size:12px; margin-bottom:15px; border-bottom:1px solid #333; padding-bottom:10px;">
+                <span>Question {{ loop.index }} of {{ quiz|length }}</span>
+                <span>InternIQ AI Assessor</span>
+            </div>
+            <p style="font-size:18px; margin-bottom:20px; line-height:1.5;">{{ q.q }}</p>
+            <div class="options">
+                {% for opt in q.options %}
+                <button class="opt-btn" onclick="selectAnswer(this, {{ q.answer }}, {{ loop.index0 }}, {{ quiz|length }}, '{{ q.explanation | replace("'", "\\'") | replace('"', '\\"') }}')">{{ opt }}</button>
+                {% endfor %}
+            </div>
+            <div class="explanation-box" id="exp-{{ loop.index0 }}" style="display:none; margin-top:20px; padding:15px; border-radius:8px; background:rgba(108, 99, 255, 0.1); border-left:4px solid #6C63FF; line-height:1.5;"></div>
+            <button class="btn primary-btn btn-block" id="next-{{ loop.index0 }}" style="display:none; margin-top:20px;" onclick="nextQ({{ loop.index0 }}, {{ quiz|length }})">Next Question &rarr;</button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div id="result-ui" style="display:none; text-align:center; padding: 40px; background:#1e1e1e; border-radius:12px; border:1px solid #333;">
+        <div style="font-size:80px; margin-bottom:10px;">🏆</div>
+        <h1 style="font-size:48px; color:#6C63FF; margin:0;" id="final-score"></h1>
+        <p style="color:#aaa; margin-bottom:30px;">Exam logged securely. Analyzing any mistakes to identify weak areas...</p>
+        <div id="finish-btn" style="display:none;">
+            <a href="{{ url_for('auth.dashboard') }}" class="btn primary-btn" style="padding:15px 30px; font-size:16px;">View Results on Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<script>
+let score = 0;
+const focusSkill = "{{ week.focus_skill }}";
+const weekId = {{ week.id }};
+
+function selectAnswer(btnElement, correctAnswerIndex, questionIndex, totalQ, explanationStr) {
+    const opts = btnElement.parentElement.children;
+    const clickedIndex = Array.from(opts).indexOf(btnElement);
+    
+    // Disable all and surface colors
+    for(let btn of opts) {
+        btn.disabled = true;
+        btn.style.cursor = 'default';
+        if(Array.from(opts).indexOf(btn) === correctAnswerIndex) {
+            btn.style.background = "#4CAF50"; // Visual Green
+            btn.style.borderColor = "#4CAF50";
+            btn.style.color = "#fff";
+        } else {
+            btn.style.opacity = "0.4";
+        }
+    }
+    
+    if(clickedIndex !== correctAnswerIndex) {
+        btnElement.style.background = "#F44336"; // Visual Red
+        btnElement.style.borderColor = "#F44336";
+        btnElement.style.opacity = "1";
+    } else {
+        score++;
+    }
+    
+    document.getElementById(`exp-${questionIndex}`).innerHTML = "<strong>AI Concept Explanation:</strong> " + explanationStr;
+    document.getElementById(`exp-${questionIndex}`).style.display = "block";
+    document.getElementById(`next-${questionIndex}`).style.display = "block";
+}
+
+function nextQ(currentIndex, totalQ) {
+    document.getElementById(`q-${currentIndex}`).style.display = "none";
+    if(currentIndex + 1 < totalQ) {
+        document.getElementById(`q-${currentIndex + 1}`).style.display = "block";
+    } else {
+        finishQuiz(totalQ);
+    }
+}
+
+async function finishQuiz(totalQ) {
+    document.getElementById("quiz-ui").style.display = "none";
+    document.getElementById("result-ui").style.display = "block";
+    document.getElementById("final-score").innerText = `${score} / ${totalQ}`;
+    
+    try {
+        await fetch('/exam/submit', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                week_id: weekId,
+                skill: focusSkill,
+                score: score,
+                total: totalQ
+            })
+        });
+    } catch(e) {}
+    
+    document.getElementById("finish-btn").style.display = "block";
+}
+</script>
+
+<style>
+.exam-container { max-width: 600px; margin: 60px auto; }
+.question-card { background: #1e1e1e; padding: 40px; border-radius: 12px; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.opt-btn { padding: 15px 20px; background: #2c2c3e; border: 1px solid #444; color: #e0e0e0; font-size: 16px; text-align: left; border-radius: 8px; cursor: pointer; transition: all 0.2s; line-height: 1.4; }
+.opt-btn:hover:not(:disabled) { background: #6C63FF; border-color: #6C63FF; color: white; transform: translateY(-2px); }
+</style>
+{% endblock %}
